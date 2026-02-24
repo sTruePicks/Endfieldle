@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Endfield Character Guess</title>
+<style>
+body{
+    background:#0f172a;
+    color:white;
+    font-family:Arial;
+    text-align:center;
+}
+table{
+    margin:20px auto;
+    border-collapse:collapse;
+}
+td,th{
+    border:1px solid #444;
+    padding:8px 12px;
+    vertical-align: middle;
+}
+.green{ background:#2ecc71; }
+.yellow{ background:#f1c40f; color:black; }
+.red{ background:#e74c3c; }
+input,button{
+    padding:10px;
+    font-size:16px;
+}
+.autocomplete-items{
+    position:absolute;
+    background:white;
+    color:black;
+    border:1px solid #ccc;
+    max-height:150px;
+    overflow-y:auto;
+    z-index:99;
+    width:100%;
+    box-sizing:border-box;
+}
+.autocomplete-items div{
+    padding:5px 10px;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+}
+.autocomplete-items div:hover{
+    background:#ddd;
+}
+.autocomplete-items img{
+    width:30px;
+    height:30px;
+    margin-right:10px;
+}
+.checked{ color: #999; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<h1>Arknights: Endfieldle</h1>
+
+<div style="position:relative; display:inline-block; width:250px;">
+    <input id="guessInput" placeholder="Введите имя персонажа" autocomplete="off" style="width:100%;">
+    <div id="autocomplete-list" class="autocomplete-items"></div>
+    <button onclick="makeGuess()">Проверить</button>
+</div>
+
+
+<table id="resultTable">
+<tr>
+<th>Персонаж</th>
+<th>Элемент</th>
+<th>Оружие</th>
+<th>Фракция</th>
+<th>Редкость</th>
+</tr>
+</table>
+
+<script>
+// --- Персонажи ---
+const characters = [
+    {name:"Акэкури", element:"тепло", weapon:"меч", faction:"Компания Endfield", rarity:4, icon:"https://arknightsendfield.gg/wp-content/uploads/akekuri-build.webp"},
+    {name:"Арделия", element:"природа", weapon:"модуль искусств", faction:"Родос Айленд", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/Ardelia-build.webp"},
+    {name:"Ивонна", element:"крио", weapon:"пушка", faction:"Компания Endfield", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/ivonna-build.webp"},
+    {name:"Сайхи", element:"крио", weapon:"модуль искусств", faction:"Секта умиртворения", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/xaihi-build-1.webp"},
+    {name:"Флюорит", element:"природа", weapon:"пушка", faction:"Компания Endfield", rarity:4, icon:"https://arknightsendfield.gg/wp-content/uploads/fluorite-build.webp"},
+    {name:"Гилберта", element:"природа", weapon:"модуль искусств", faction:"Родос Айленд", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/gilberta-build.webp"},
+    {name:"Лэватейн", element:"тепло", weapon:"меч", faction:"Родос Айленд", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/laevatain-build-1.webp"},
+    {name:"Пограничник", element:"физика", weapon:"меч", faction:"Родос Айленд", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/pogranichnik-build.webp"},
+    {name:"Вулфгард", element:"тепло", weapon:"пушка", faction:"Компания Endfield", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/wulfgard-build-1.webp"},
+    {name:"Лифэн", element:"физика", weapon:"копье", faction:"Академия наук Хуншаня", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/lifeng-build-1.webp"},
+    {name:"Эндминистратор", element:"физика", weapon:"меч", faction:"Компания Endfield", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/Endministrator-Build.webp"},
+    {name:"Алеш", element:"крио", weapon:"меч", faction:"СОРТ", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/alesh-build.webp"},
+    {name:"Авивенна", element:"электро", weapon:"копье", faction:"ГТПТ", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/avywenna-build-1.webp"},
+    {name:"Арклайт", element:"электро", weapon:"меч", faction:"Братство Ханнабит", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/arclight-build-1.webp"},
+    {name:"Да Пан", element:"физика", weapon:"двуручный меч", faction:"Академия наук Хуншаня", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/da-pan-build-1.webp"},
+    {name:"Чэнь Цяньюй", element:"физика", weapon:"меч", faction:"Компания Endfield", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/Chen-Qianyu-Build-1.webp"},
+    {name:"Светоснежка", element:"крио", weapon:"двуручный меч", faction:"Родос Айленд", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/snowshine-build-1.webp"},
+    {name:"Перлика", element:"электро", weapon:"модуль искусств", faction:"Компания Endfield", rarity:5, icon:"https://arknightsendfield.gg/wp-content/uploads/perlica-Build-1.webp"},
+    {name:"Кэтчер", element:"физика", weapon:"двуручный меч", faction:"Компания Endfield", rarity:4, icon:"https://arknightsendfield.gg/wp-content/uploads/catcher-build.webp"},
+    {name:"Антал", element:"электро", weapon:"модуль искусств", faction:"Компания Endfield", rarity:4, icon:"https://arknightsendfield.gg/wp-content/uploads/antal-build.webp"},
+    {name:"Эстелла", element:"крио", weapon:"копье", faction:"Компания Endfield", rarity:4, icon:"https://arknightsendfield.gg/wp-content/uploads/estella-build.webp"},
+    {name:"Эмбер", element:"тепло", weapon:"двуручный меч", faction:"Орден Стальной клятвы", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/ember-build-1.webp"},
+    {name:"Панихида", element:"крио", weapon:"двуручный меч", faction:"Сеш'ка", rarity:6, icon:"https://arknightsendfield.gg/wp-content/uploads/last-rite-build.webp"}
+];
+
+// --- Секретный персонаж ---
+let secret = characters[Math.floor(Math.random()*characters.length)];
+let guessedNames = new Set(); // уже проверенные персонажи
+let attempts = 0;
+
+// --- Подсветка ---
+function colorCell(value, target){ if(value===target) return "green"; return "red"; }
+function rarityColor(val, target){ if(val===target) return "green"; if(Math.abs(val-target)===1) return "yellow"; return "red"; }
+
+// --- Сброс ---
+function resetGame(){
+    secret = characters[Math.floor(Math.random()*characters.length)];
+    guessedNames.clear();
+    attempts = 0;
+    document.getElementById("resultTable").innerHTML = `
+        <tr>
+            <th>Персонаж</th>
+            <th>Элемент</th>
+            <th>Оружие</th>
+            <th>Фракция</th>
+            <th>Редкость</th>
+        </tr>`;
+    document.getElementById("guessInput").value = "";
+    const btn = document.getElementById("restartBtn");
+    if(btn) btn.remove();
+}
+
+// --- Проверка ---
+function makeGuess(){
+    const inputEl = document.getElementById("guessInput");
+    const input = inputEl.value.trim();
+    if(!input) return;
+
+    const char = characters.find(c=>c.name.toLowerCase()===input.toLowerCase());
+    if(!char){ alert("Персонаж не найден"); inputEl.value=""; return; }
+
+    if(guessedNames.has(char.name)){
+        alert("Этот персонаж уже был проверен!");
+        inputEl.value="";
+        return;
+    }
+
+    guessedNames.add(char.name);
+    attempts++;
+
+    const table = document.getElementById("resultTable");
+    const row = document.createElement("tr");
+
+    // Имя + иконка
+    let nameCell = document.createElement("td");
+    const img = document.createElement("img");
+    img.src = char.icon;
+    img.style.width="30px"; img.style.height="30px"; img.style.verticalAlign="middle"; img.style.marginRight="5px";
+    nameCell.appendChild(img);
+    nameCell.appendChild(document.createTextNode(char.name));
+    nameCell.className = (char.name===secret.name)?"green":"red";
+    row.appendChild(nameCell);
+
+    let el = document.createElement("td"); el.textContent=char.element; el.className=colorCell(char.element, secret.element); row.appendChild(el);
+    let weap = document.createElement("td"); weap.textContent=char.weapon; weap.className=colorCell(char.weapon, secret.weapon); row.appendChild(weap);
+    let fac = document.createElement("td"); fac.textContent=char.faction; fac.className=colorCell(char.faction, secret.faction); row.appendChild(fac);
+    let rar = document.createElement("td"); rar.textContent=char.rarity; rar.className=rarityColor(char.rarity, secret.rarity); row.appendChild(rar);
+
+    table.insertBefore(row, table.rows[1]);
+
+    inputEl.value=""; // очищаем поле ввода
+
+    if(char.name===secret.name){
+        setTimeout(()=>{
+            alert(`🎉 Угадал за ${attempts} попыток!`);
+            if(!document.getElementById("restartBtn")){
+                const restartBtn = document.createElement("button");
+                restartBtn.id = "restartBtn";
+                restartBtn.textContent = "Начать заново";
+                restartBtn.style.marginTop = "10px";
+                restartBtn.onclick = resetGame;
+                document.body.appendChild(restartBtn);
+            }
+        },100);
+    }
+}
+
+// --- Автокомплит ---
+const inputField = document.getElementById("guessInput");
+const autocompleteList = document.getElementById("autocomplete-list");
+
+inputField.addEventListener("input", function(){
+    const val = this.value.toLowerCase();
+    autocompleteList.innerHTML = "";
+    if(!val) return;
+    characters.forEach(c=>{
+        if(c.name.toLowerCase().startsWith(val)){
+            const item = document.createElement("div");
+            const img = document.createElement("img");
+            img.src = c.icon;
+            item.appendChild(img);
+            item.appendChild(document.createTextNode(c.name));
+            if(guessedNames.has(c.name)){
+                item.classList.add("checked"); // серым и нельзя кликнуть
+            } else {
+                item.addEventListener("click", function(){ inputField.value=c.name; autocompleteList.innerHTML=""; });
+            }
+            autocompleteList.appendChild(item);
+        }
+    });
+});
+
+document.addEventListener("click", function(e){
+    if(e.target!==inputField){ autocompleteList.innerHTML=""; }
+});
+
+// --- Enter ---
+inputField.addEventListener("keydown", function(e){
+    if(e.key === "Enter"){ makeGuess(); }
+});
+</script>
+
+</body>
+</html>
